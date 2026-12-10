@@ -68,12 +68,12 @@ def current_user(authorization:Optional[str]=Header(default=None),db:Session=Dep
     except Exception: raise HTTPException(401,"Invalid or expired session")
 class RegisterIn(BaseModel): name:str=Field(min_length=2,max_length=120); email:EmailStr; password:str=Field(min_length=8,max_length=128); role:str="candidate"
 class LoginIn(BaseModel): email:EmailStr; password:str
-class JobIn(BaseModel): title:str; company:str; location:str="Remote"; job_type:str="Full-time"; description:str; skills:list[str]=[]; apply_url:str=""
-class EventIn(BaseModel): title:str; category:str="Hackathon"; description:str; deadline:str=""; registration_url:str=""
+class JobIn(BaseModel): title:str=Field(min_length=2,max_length=180); company:str=Field(min_length=2,max_length=180); location:str=Field(default="Remote",max_length=120); job_type:str=Field(default="Full-time",max_length=40); description:str=Field(min_length=10,max_length=10000); skills:list[str]=Field(default_factory=list); apply_url:str=Field(default="",max_length=500)
+class EventIn(BaseModel): title:str=Field(min_length=2,max_length=180); category:str=Field(default="Hackathon",max_length=80); description:str=Field(min_length=10,max_length=10000); deadline:str=Field(default="",max_length=40); registration_url:str=Field(default="",max_length=500)
 class ApplyIn(BaseModel): job_id:int; notes:str=""
 class StatusIn(BaseModel): status:str; notes:str=""
-class SkillsIn(BaseModel): skills:list[str]
-class CoachIn(BaseModel): prompt:str=Field(min_length=3,max_length=4000); context:str=""
+class SkillsIn(BaseModel): skills:list[str]=Field(default_factory=list)
+class CoachIn(BaseModel): prompt:str=Field(min_length=3,max_length=4000); context:str=Field(default="",max_length=4000)
 @router.post("/auth/register")
 def register(data:RegisterIn,db:Session=Depends(db_session)):
     role=data.role.lower()
@@ -150,7 +150,7 @@ async def career_coach(data:CoachIn,u:User=Depends(current_user)):
         key=os.getenv("OPENAI_API_KEY")
         if not key: raise HTTPException(503,"OPENAI_API_KEY is not configured")
         async with httpx.AsyncClient(timeout=90) as client:
-            r=await client.post("https://api.openai.com/v1/chat/completions",headers={"Authorization":"Bearer "+key},json={"model":os.getenv("OPENAI_MODEL","gpt-4o-mini"),"messages":[{"role":"user","content":prompt}]}); r.raise_for_status(); return r.json()["choices"][0]["message"]["content"]
+            r=await client.post("https://api.openai.com/v1/chat/completions",headers={"Authorization":"Bearer "+key},json={"model":os.getenv("OPENAI_MODEL","gpt-4o-mini"),"messages":[{"role":"user","content":prompt}]}); r.raise_for_status(); return {"reply":r.json()["choices"][0]["message"]["content"],"provider":"openai"}
     if provider=="gemini":
         key=os.getenv("GEMINI_API_KEY")
         if not key: raise HTTPException(503,"Gemini API key is not configured")
@@ -159,13 +159,20 @@ async def career_coach(data:CoachIn,u:User=Depends(current_user)):
             r=await client.post(url,json={"contents":[{"parts":[{"text":prompt}]}]}); r.raise_for_status(); return {"reply":r.json()["candidates"][0]["content"]["parts"][0]["text"],"provider":"gemini"}
     raise HTTPException(400,"Unsupported AI provider")
 
-class ResumeGenerateIn(BaseModel): name:str=""; role:str=""; skills:list[str]=[]; projects:str=""; experience:str=""; education:str=""
-class InterviewIn(BaseModel): role:str="Software Developer"; level:str="Fresher"; question:str=""; answer:str=""
+class ResumeGenerateIn(BaseModel): name:str=Field(default="",max_length=120); role:str=Field(default="",max_length=180); skills:list[str]=Field(default_factory=list); projects:str=Field(default="",max_length=8000); experience:str=Field(default="",max_length=8000); education:str=Field(default="",max_length=2000)
+class InterviewIn(BaseModel): role:str=Field(default="Software Developer",max_length=180); level:str=Field(default="Fresher",max_length=40); question:str=Field(default="",max_length=4000); answer:str=Field(default="",max_length=8000)
 async def generate_ai_text(prompt:str):
     provider=os.getenv("AI_PROVIDER","ollama").lower()
     if provider=="ollama":
         async with httpx.AsyncClient(timeout=100) as client:
             r=await client.post(os.getenv("OLLAMA_BASE_URL","http://localhost:11434")+"/api/chat",json={"model":os.getenv("OLLAMA_MODEL","llama3.2:3b"),"stream":False,"messages":[{"role":"user","content":prompt}]}); r.raise_for_status(); return r.json()["message"]["content"]
+    if provider=="openai":
+        key=os.getenv("OPENAI_API_KEY")
+        if not key: raise HTTPException(503,"OPENAI_API_KEY is not configured")
+        async with httpx.AsyncClient(timeout=100) as client:
+            r=await client.post("https://api.openai.com/v1/chat/completions",headers={"Authorization":"Bearer "+key},json={"model":os.getenv("OPENAI_MODEL","gpt-4o-mini"),"messages":[{"role":"user","content":prompt}]})
+            r.raise_for_status()
+            return r.json()["choices"][0]["message"]["content"]
     if provider=="gemini":
         key=os.getenv("GEMINI_API_KEY")
         if not key: raise HTTPException(503,"Gemini API key is not configured")
