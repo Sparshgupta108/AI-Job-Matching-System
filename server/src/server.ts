@@ -1,9 +1,11 @@
 import { app } from "./app.js";
 import { connectDatabase } from "./config/database.js";
 import { env } from "./config/env.js";
+import { startJobFeedScheduler } from "./services/scheduler.js";
 
 async function start() {
   await connectDatabase();
+  startJobFeedScheduler();
   const server = app.listen(env.PORT, () => console.info(`TalentIQ API listening on ${env.PORT}`));
   const shutdown = (signal: string) => {
     console.info(`${signal}: shutting down`);
