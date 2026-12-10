@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { BriefcaseBusiness, LogOut, Plus, Sparkles } from "lucide-react";
 import { useDispatch } from "react-redux";
@@ -21,7 +21,7 @@ export default function RecruiterWorkspace() {
   const [description,setDescription]=useState("");
   const [skills,setSkills]=useState("");
   const [formError,setFormError]=useState("");
-  async function submit(e:React.FormEvent){
+  async function submit(e:FormEvent){
     e.preventDefault();setFormError("");
     if(description.trim().length<20){setFormError("Add a job description of at least 20 characters.");return;}
     try{
