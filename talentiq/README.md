@@ -9,6 +9,19 @@ TalentIQ is a candidate-first career marketplace prototype with a recruiter work
 - Resume parsing: PyMuPDF (PDF) and python-docx (DOCX)
 - AI: local Ollama by default, optional Gemini or OpenAI GPT API
 
+## Docker Compose (local development)
+
+Docker Desktop + Compose v2 are supported for a repeatable local setup. From the repository root:
+
+```powershell
+cd talentiq
+docker compose up --build
+```
+
+Open the frontend at http://localhost:5173 and API docs at http://localhost:8000/docs. The API health endpoint is http://localhost:8000/health. SQLite data persists in a named Docker volume. Stop with `docker compose down`; use `docker compose down -v` only when you intentionally want to delete the Docker database volume.
+
+See [DOCKER.md](DOCKER.md) for provider configuration and security boundaries. This Compose setup runs the current React + FastAPI baseline for local development; it is not the future Express/MongoDB/standalone-AI production topology. Local Compose secrets must never be reused in production.
+
 ## Run backend
 From talentiq/backend:
 1. Create a virtual environment: python -m venv .venv
