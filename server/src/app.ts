@@ -6,6 +6,9 @@ import rateLimit from "express-rate-limit";
 import { env } from "./config/env.js";
 import { healthRouter } from "./routes/health.js";
 import { authRouter } from "./routes/auth.js";
+import { jobsRouter } from "./routes/jobs.js";
+import { applicationsRouter } from "./routes/applications.js";
+import { profileRouter } from "./routes/profile.js";
 import { notFound, errorHandler } from "./middleware/errors.js";
 
 export const app = express();
@@ -17,5 +20,8 @@ app.use(cookieParser());
 app.use("/api/v1/auth", rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: "draft-7", legacyHeaders: false }));
 app.use("/health", healthRouter);
 app.use("/api/v1/auth", authRouter);
+app.use("/api/v1/jobs", jobsRouter);
+app.use("/api/v1/applications", applicationsRouter);
+app.use("/api/v1/profile", profileRouter);
 app.use(notFound);
 app.use(errorHandler);
