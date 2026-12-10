@@ -16,7 +16,7 @@ def precision_at_k(ranked_ids: Sequence[str], relevant_ids: Iterable[str], k: in
     if not ranked_ids:
         return 0.0
     top_k = ranked_ids[:k]
-    return sum(item in relevant for item in top_k) / min(k, len(top_k))
+    return sum(item in relevant for item in top_k) / k
 
 
 def recall_at_k(ranked_ids: Sequence[str], relevant_ids: Iterable[str], k: int) -> float:
