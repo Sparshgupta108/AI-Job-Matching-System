@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Header
-from pydantic import BaseModel, Field, EmailStr
+from pydantic import BaseModel, Field, EmailStr, field_validator
 from sqlalchemy import create_engine, String, Integer, Text, DateTime, ForeignKey, select
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker, Session, relationship
 
@@ -68,8 +68,32 @@ def current_user(authorization:Optional[str]=Header(default=None),db:Session=Dep
     except Exception: raise HTTPException(401,"Invalid or expired session")
 class RegisterIn(BaseModel): name:str=Field(min_length=2,max_length=120); email:EmailStr; password:str=Field(min_length=8,max_length=128); role:str="candidate"
 class LoginIn(BaseModel): email:EmailStr; password:str
-class JobIn(BaseModel): title:str=Field(min_length=2,max_length=180); company:str=Field(min_length=2,max_length=180); location:str=Field(default="Remote",max_length=120); job_type:str=Field(default="Full-time",max_length=40); description:str=Field(min_length=10,max_length=10000); skills:list[str]=Field(default_factory=list); apply_url:str=Field(default="",max_length=500)
-class EventIn(BaseModel): title:str=Field(min_length=2,max_length=180); category:str=Field(default="Hackathon",max_length=80); description:str=Field(min_length=10,max_length=10000); deadline:str=Field(default="",max_length=40); registration_url:str=Field(default="",max_length=500)
+class JobIn(BaseModel):
+    title:str=Field(min_length=2,max_length=180)
+    company:str=Field(min_length=2,max_length=180)
+    location:str=Field(default="Remote",max_length=120)
+    job_type:str=Field(default="Full-time",max_length=40)
+    description:str=Field(min_length=10,max_length=10000)
+    skills:list[str]=Field(default_factory=list)
+    apply_url:str=Field(default="",max_length=500)
+    @field_validator("apply_url")
+    @classmethod
+    def validate_apply_url(cls,value):
+        if value and not value.lower().startswith(("https://","http://")):
+            raise ValueError("Application URL must start with http:// or https://")
+        return value
+class EventIn(BaseModel):
+    title:str=Field(min_length=2,max_length=180)
+    category:str=Field(default="Hackathon",max_length=80)
+    description:str=Field(min_length=10,max_length=10000)
+    deadline:str=Field(default="",max_length=40)
+    registration_url:str=Field(default="",max_length=500)
+    @field_validator("registration_url")
+    @classmethod
+    def validate_registration_url(cls,value):
+        if value and not value.lower().startswith(("https://","http://")):
+            raise ValueError("Registration URL must start with http:// or https://")
+        return value
 class ApplyIn(BaseModel): job_id:int; notes:str=""
 class StatusIn(BaseModel): status:str; notes:str=""
 class SkillsIn(BaseModel): skills:list[str]=Field(default_factory=list)
