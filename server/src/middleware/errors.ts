@@ -4,6 +4,7 @@ export function errorHandler(error: unknown, _req: Request, res: Response, _next
   if (error && typeof error === "object" && "code" in error && error.code === 11000) {
     return res.status(409).json({ error: "A record with this value already exists" });
   }
+  if (error && typeof error === "object" && "code" in error && error.code === "LIMIT_FILE_SIZE") return res.status(413).json({ error: "Uploaded file exceeds the 8 MB limit" });
   if (error && typeof error === "object" && "name" in error && error.name === "ValidationError") {
     return res.status(400).json({ error: "Submitted data did not pass validation" });
   }
