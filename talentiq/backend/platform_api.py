@@ -39,7 +39,16 @@ def db_session():
     db=SessionLocal()
     try: yield db
     finally: db.close()
-def hash_password(p): return hashlib.sha256((os.getenv("AUTH_PEPPER","talentiq-dev-change-me")+p).encode()).hexdigest()
+def hash_password(p):
+    salt=secrets.token_hex(16)
+    digest=hashlib.pbkdf2_hmac("sha256",(os.getenv("AUTH_PEPPER","talentiq-dev-change-me")+p).encode(),salt.encode(),310000).hex()
+    return salt+"$"+digest
+def verify_password(p,stored):
+    try:
+        salt,expected=stored.split("$",1)
+        actual=hashlib.pbkdf2_hmac("sha256",(os.getenv("AUTH_PEPPER","talentiq-dev-change-me")+p).encode(),salt.encode(),310000).hex()
+        return secrets.compare_digest(actual,expected)
+    except Exception: return False
 def token_for(user):
     import base64,hmac
     payload=json.dumps({"uid":user.id,"role":user.role,"exp":int((datetime.now(timezone.utc)+timedelta(days=7)).timestamp())},separators=(",",":")).encode()
@@ -75,7 +84,7 @@ def register(data:RegisterIn,db:Session=Depends(db_session)):
 @router.post("/auth/login")
 def login(data:LoginIn,db:Session=Depends(db_session)):
     u=db.scalar(select(User).where(User.email==data.email.lower()))
-    if not u or u.password_hash!=hash_password(data.password): raise HTTPException(401,"Incorrect email or password")
+    if not u or not verify_password(data.password,u.password_hash): raise HTTPException(401,"Incorrect email or password")
     return {"token":token_for(u),"user":{"id":u.id,"name":u.name,"email":u.email,"role":u.role}}
 @router.get("/me")
 def me(u:User=Depends(current_user)): return {"id":u.id,"name":u.name,"email":u.email,"role":u.role,"skills":[x for x in u.skills.split(",") if x]}
@@ -144,3 +153,37 @@ async def career_coach(data:CoachIn,u:User=Depends(current_user)):
         async with httpx.AsyncClient(timeout=60) as client:
             r=await client.post(url,json={"contents":[{"parts":[{"text":prompt}]}]}); r.raise_for_status(); return {"reply":r.json()["candidates"][0]["content"]["parts"][0]["text"],"provider":"gemini"}
     raise HTTPException(400,"Unsupported AI provider")
+
+class ResumeGenerateIn(BaseModel): name:str=""; role:str=""; skills:list[str]=[]; projects:str=""; experience:str=""; education:str=""
+class InterviewIn(BaseModel): role:str="Software Developer"; level:str="Fresher"; question:str=""; answer:str=""
+async def generate_ai_text(prompt:str):
+    provider=os.getenv("AI_PROVIDER","ollama").lower()
+    if provider=="ollama":
+        async with httpx.AsyncClient(timeout=100) as client:
+            r=await client.post(os.getenv("OLLAMA_BASE_URL","http://localhost:11434")+"/api/chat",json={"model":os.getenv("OLLAMA_MODEL","llama3.2:3b"),"stream":False,"messages":[{"role":"user","content":prompt}]}); r.raise_for_status(); return r.json()["message"]["content"]
+    if provider=="gemini":
+        key=os.getenv("GEMINI_API_KEY")
+        if not key: raise HTTPException(503,"Gemini API key is not configured")
+        model=os.getenv("GEMINI_MODEL","gemini-2.5-flash"); url=f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
+        async with httpx.AsyncClient(timeout=90) as client:
+            r=await client.post(url,json={"contents":[{"parts":[{"text":prompt}]}]}); r.raise_for_status(); return r.json()["candidates"][0]["content"]["parts"][0]["text"]
+    raise HTTPException(400,"Unsupported AI provider")
+@router.post("/resume/generate")
+async def generate_resume(data:ResumeGenerateIn,u:User=Depends(current_user)):
+    prompt="Create concise ATS-friendly resume content from only the facts supplied. Never invent employers, degrees, dates, metrics or skills. Return sections: Professional Summary, Project Bullet Improvements, Skills Grouping. If facts are missing, use [ADD ACCURATE DETAIL] placeholders.\n"+data.model_dump_json()
+    try: return {"content":await generate_ai_text(prompt)}
+    except HTTPException: raise
+    except Exception: raise HTTPException(503,"AI provider unavailable; configure Ollama or Gemini")
+@router.post("/interview/question")
+async def interview_question(data:InterviewIn,u:User=Depends(current_user)):
+    prompt=f"Act as a placement interviewer. Generate exactly one realistic {data.level} interview question for the {data.role} role. Do not include the answer. Return only the question."
+    try: return {"question":await generate_ai_text(prompt)}
+    except HTTPException: raise
+    except Exception: raise HTTPException(503,"AI provider unavailable")
+@router.post("/interview/evaluate")
+async def interview_evaluate(data:InterviewIn,u:User=Depends(current_user)):
+    if not data.question.strip() or not data.answer.strip(): raise HTTPException(400,"Question and answer are required")
+    prompt=f"Evaluate this fresher interview response fairly for a {data.role} role. Give strengths, gaps, one improved example answer, and 3 actionable tips. Do not fabricate facts.\nQuestion: {data.question}\nCandidate answer: {data.answer}"
+    try: return {"feedback":await generate_ai_text(prompt)}
+    except HTTPException: raise
+    except Exception: raise HTTPException(503,"AI provider unavailable")
