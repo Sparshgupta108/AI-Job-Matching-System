@@ -10,3 +10,48 @@ function RecruiterApplicants(){const [items,setItems]=useState([]);async functio
 export function CareerCoach(){const [prompt,setPrompt]=useState("Review my career direction and create a 30-day action plan."),[context,setContext]=useState("Final-year computer science student; skills: Python, React, SQL; interested in software and AI roles."),[reply,setReply]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState("");async function ask(e){e.preventDefault();setBusy(true);setError("");try{const r=await fetch(API+"/api/platform/career/coach",{method:"POST",headers:headers(),body:JSON.stringify({prompt,context})});const d=await r.json();if(!r.ok)throw Error(d.detail||"AI coach unavailable");setReply(d.reply)}catch(e){setError(e.message)}finally{setBusy(false)}}return <AuthGate>{()=> <div className="tool-page"><div className="tool-intro"><div><span className="eyebrow"><Bot size={14}/> AI CAREER AGENT</span><h2>Your personal career coach</h2><p>Ask for job-search plans, skill roadmaps, project feedback and interview preparation.</p></div></div><form className="card ats-panel" onSubmit={ask}><label>Career context<textarea rows="4" value={context} onChange={e=>setContext(e.target.value)}/></label><label>What do you want help with?<textarea rows="3" value={prompt} onChange={e=>setPrompt(e.target.value)}/></label><button className="primary" disabled={busy}><Send size={15}/>{busy?"Thinking…":"Ask TalentIQ AI"}</button>{error&&<p className="error">{error}</p>}{reply&&<div className="coach-reply">{reply}</div>}</form></div>}</AuthGate>}
 
 export function InterviewPractice(){const [role,setRole]=useState("Python Developer"),[level,setLevel]=useState("Fresher"),[question,setQuestion]=useState(""),[answer,setAnswer]=useState(""),[feedback,setFeedback]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState("");async function call(path,body){const r=await fetch(API+"/api/platform/interview/"+path,{method:"POST",headers:headers(),body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw Error(d.detail||"Interview AI unavailable");return d}async function next(){setBusy(true);setError("");setFeedback("");try{const d=await call("question",{role,level});setQuestion(d.question);setAnswer("")}catch(e){setError(e.message)}finally{setBusy(false)}}async function evaluate(e){e.preventDefault();setBusy(true);setError("");try{const d=await call("evaluate",{role,level,question,answer});setFeedback(d.feedback)}catch(e){setError(e.message)}finally{setBusy(false)}}return <AuthGate>{()=> <div className="tool-page"><div className="tool-intro"><div><span className="eyebrow"><Bot size={14}/> AI MOCK INTERVIEW</span><h2>Practice before the real interview</h2><p>Generate role-specific questions and receive structured feedback on your answers.</p></div></div><div className="card ats-panel"><div className="filter-fields"><label>Target role<input value={role} onChange={e=>setRole(e.target.value)}/></label><label>Experience level<select value={level} onChange={e=>setLevel(e.target.value)}><option>Fresher</option><option>Intern</option><option>1–2 years</option></select></label><button className="primary" onClick={next} disabled={busy}>Generate question</button></div>{question&&<form className="recruiter-form" onSubmit={evaluate}><label style={{gridColumn:"span 2"}}>Interview question<textarea rows="3" value={question} readOnly/></label><label style={{gridColumn:"span 2"}}>Your answer<textarea rows="7" value={answer} onChange={e=>setAnswer(e.target.value)} placeholder="Write your answer as you would speak in an interview..."/></label><button className="primary" disabled={busy||!answer.trim()}>Evaluate my answer</button></form>}{error&&<p className="error">{error}</p>}{feedback&&<div className="coach-reply">{feedback}</div>}</div></div>}</AuthGate>}
+
+const ROLE_SKILLS = {
+  "Python Developer": ["Python","OOP","REST API","SQL","Git","Testing"],
+  "Frontend Developer": ["HTML","CSS","JavaScript","React","Accessibility","Git"],
+  "Full Stack Developer": ["HTML","CSS","JavaScript","React","Node.js","SQL","Git"],
+  "AI / ML Engineer": ["Python","NumPy","Pandas","Machine Learning","Scikit-learn","SQL"]
+};
+export function SkillGapPage(){
+  const [role,setRole]=useState("Python Developer");
+  const [skills,setSkills]=useState("Python, SQL, React, Git");
+  const [saved,setSaved]=useState(false);
+  const [error,setError]=useState("");
+  const [busy,setBusy]=useState(false);
+  useEffect(()=>{
+    if(!token()) return;
+    fetch(API+"/api/platform/me",{headers:headers()}).then(r=>r.ok?r.json():null).then(d=>{if(d?.skills?.length)setSkills(d.skills.join(", "))}).catch(()=>{});
+  },[]);
+  const mine=skills.split(",").map(x=>x.trim().toLowerCase()).filter(Boolean);
+  const required=ROLE_SKILLS[role];
+  const matched=required.filter(x=>mine.includes(x.toLowerCase()));
+  const missing=required.filter(x=>!mine.includes(x.toLowerCase()));
+  const score=Math.round(matched.length/required.length*100);
+  async function save(){
+    if(!token()){setError("Sign in through Applications to save your profile skills.");return}
+    setBusy(true);setError("");setSaved(false);
+    try{
+      const r=await fetch(API+"/api/platform/profile/skills",{method:"PUT",headers:headers(),body:JSON.stringify({skills:mine})});
+      const d=await r.json();if(!r.ok)throw Error(d.detail||"Could not save skills");
+      setSkills((d.skills||[]).join(", "));setSaved(true);
+    }catch(e){setError(e.message)}finally{setBusy(false)}
+  }
+  return <div className="tool-page">
+    <div className="tool-intro"><div><span className="eyebrow"><BriefcaseBusiness size={14}/> SKILL GAP ANALYSIS</span><h2>Build the skills your target role needs</h2><p>Compare your current skills with a transparent starter checklist for common fresher roles.</p></div></div>
+    <div className="card ats-panel">
+      <label>Target role<select value={role} onChange={e=>setRole(e.target.value)}>{Object.keys(ROLE_SKILLS).map(x=><option key={x}>{x}</option>)}</select></label>
+      <label>Your skills (comma separated)<textarea rows="3" value={skills} onChange={e=>{setSkills(e.target.value);setSaved(false)}} placeholder="Python, SQL, React, Git..."/></label>
+      <button className="primary" onClick={save} disabled={busy}>{busy?"Saving...":"Save skills to my profile"}</button>
+      {saved&&<p className="success">Profile skills saved.</p>}{error&&<p className="error">{error}</p>}
+      <div className="analysis-result"><div className="score-circle"><strong>{score}</strong><small>/100</small></div><b>{matched.length} of {required.length} checklist skills matched</b><p>This is a learning checklist, not an assessment of hiring readiness.</p>
+        <b>Skills you already listed</b><div className="tags">{matched.length?matched.map(x=><span key={x}>{x}</span>):<small className="notice">No matches yet — add your current skills above.</small>}</div>
+        <b>Skills to work on</b><div className="tags">{missing.map(x=><span className="missing-tag" key={x}>{x}</span>)}</div>
+      </div>
+    </div>
+  </div>;
+}
