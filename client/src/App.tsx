@@ -5,6 +5,7 @@ import { setSession, clearSession } from "./app/authSlice";
 import { useRefreshMutation } from "./app/authApi";
 import AuthPage from "./pages/AuthPage";
 import Workspace from "./pages/Workspace";
+import RecruiterWorkspace from "./pages/RecruiterWorkspace";
 import { ArrowRight, BriefcaseBusiness, Check, ChevronRight, Compass, FileText, Moon, Sparkles, Sun, Target, TrendingUp } from "lucide-react";
 import { Link, Route, Routes } from "react-router-dom";
 
@@ -44,6 +45,7 @@ function AuthBootstrap() {
     <Route path="/login" element={<AuthPage mode="login"/>}/>
     <Route path="/register" element={<AuthPage mode="register"/>}/>
     <Route path="/workspace" element={token ? <Workspace/> : <AuthPage mode="login"/>}/>
+    <Route path="/recruiter" element={token ? <RecruiterWorkspace/> : <AuthPage mode="login"/>}/>
     <Route path="*" element={<main className="not-found"><h1>Page not found</h1><Link to="/">Back to TalentIQ <ArrowRight size={16}/></Link></main>}/>
   </Routes> : <div className="boot-screen"><Sparkles size={24}/> Preparing your workspace…</div>;
 }
