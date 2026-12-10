@@ -29,7 +29,8 @@ Set VITE_API_URL in a frontend .env file if the API is hosted elsewhere. A templ
 Install Ollama and run ollama pull llama3.2:3b. Keep Ollama running and set AI_PROVIDER=ollama. Local inference uses your own computer resources. Gemini may have limited free quotas depending on current model, region, policy and rate limits. Set AI_PROVIDER=openai and add OPENAI_API_KEY to use GPT models; OpenAI API is billed separately from ChatGPT subscriptions and is not a zero-cost option.
 
 ## Implemented
-- Responsive dashboard, Redux-managed saved cards and Framer Motion interactions
+- Responsive candidate dashboard, Redux-managed saved cards and Framer Motion interactions
+- Persistent dark and light themes with semantic design tokens, keyboard focus states and mobile navigation layout
 - Top-15 skill-overlap job recommendations with role/location filters and match explanations
 - Sample recommendations seeded into the local database so the application tracker can demonstrate a complete flow
 - PDF/DOCX resume parsing and heuristic ATS-style analysis against a pasted job description
