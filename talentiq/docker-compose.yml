@@ -1,5 +1,6 @@
 name: talentiq-local
 services:
+  # Preserved Streamlit-era React + FastAPI application.
   api:
     build:
       context: ./backend
@@ -46,10 +47,7 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
-volumes:
-  talentiq-data:
-  frontend-node-modules:
-
+  # Target TalentIQ architecture: React/TS, Express/Mongo, isolated AI service.
   mongodb:
     image: mongo:7
     volumes:
@@ -79,6 +77,8 @@ volumes:
     depends_on:
       mongodb:
         condition: service_healthy
+      ai-service:
+        condition: service_started
     restart: unless-stopped
 
   ai-service:
@@ -103,4 +103,6 @@ volumes:
     restart: unless-stopped
 
 volumes:
+  talentiq-data:
+  frontend-node-modules:
   mongodb-data:
