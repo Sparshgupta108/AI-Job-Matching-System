@@ -1,6 +1,8 @@
 from types import SimpleNamespace
 
-from platform_api import hash_password, token_for, verify_password
+from pydantic import ValidationError
+
+from platform_api import EventIn, JobIn, hash_password, token_for, verify_password
 
 
 def test_password_hash_uses_salt_and_verifies():
@@ -20,3 +22,17 @@ def test_token_is_signed_and_contains_expiry():
     body, signature = token.split(".")
     assert body
     assert len(signature) == 64
+
+
+def test_external_links_reject_unsafe_schemes():
+    try:
+        EventIn(title="Demo event", description="A sufficiently long event description", registration_url="javascript:alert(1)")
+        assert False, "Unsafe URL scheme should be rejected"
+    except ValidationError:
+        pass
+
+    try:
+        JobIn(title="Backend role", company="Example Co", description="A sufficiently long job description", apply_url="data:text/html,bad")
+        assert False, "Unsafe URL scheme should be rejected"
+    except ValidationError:
+        pass
