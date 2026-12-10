@@ -7,7 +7,7 @@ TalentIQ is a candidate-first career marketplace prototype with a recruiter work
 - Backend: Python, FastAPI, SQLAlchemy, Pydantic, HTTPX
 - Database: SQLite for local development; set DATABASE_URL for a supported production SQLAlchemy database
 - Resume parsing: PyMuPDF (PDF) and python-docx (DOCX)
-- AI: local Ollama by default, optional Gemini API
+- AI: local Ollama by default, optional Gemini or OpenAI GPT API
 
 ## Run backend
 From talentiq/backend:
@@ -25,7 +25,7 @@ From talentiq/frontend:
 Set VITE_API_URL in a frontend .env file if the API is hosted elsewhere. A template is in .env.example.
 
 ## Optional local AI (no API charge)
-Install Ollama and run ollama pull llama3.2:3b. Keep Ollama running and set AI_PROVIDER=ollama. Local inference uses your own computer resources. Gemini may have limited free quotas depending on current model, region, policy and rate limits. OpenAI API is billed separately from ChatGPT subscriptions.
+Install Ollama and run ollama pull llama3.2:3b. Keep Ollama running and set AI_PROVIDER=ollama. Local inference uses your own computer resources. Gemini may have limited free quotas depending on current model, region, policy and rate limits. Set AI_PROVIDER=openai and add OPENAI_API_KEY to use GPT models; OpenAI API is billed separately from ChatGPT subscriptions and is not a zero-cost option.
 
 ## Implemented
 - Responsive dashboard, Redux-managed saved cards and Framer Motion interactions
