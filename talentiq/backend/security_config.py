@@ -23,6 +23,9 @@ def production_configuration_errors(env=None):
         if value in INSECURE_VALUES or len(value) < 32:
             errors.append(f"{key} must be a unique random value of at least 32 characters")
 
+    if values.get("JWT_SECRET") == values.get("AUTH_PEPPER"):
+        errors.append("JWT_SECRET and AUTH_PEPPER must be different values")
+
     database_url = values.get("DATABASE_URL", "sqlite:///./talentiq.db")
     if database_url.startswith("sqlite"):
         errors.append("DATABASE_URL must use a managed production database, not SQLite")
