@@ -4,13 +4,15 @@ import { BriefcaseBusiness, LogOut, Plus, Sparkles } from "lucide-react";
 import { useDispatch } from "react-redux";
 import { clearSession } from "../app/authSlice";
 import { useLogoutMutation } from "../app/authApi";
-import { useCreateJobMutation, useGetMyJobsQuery } from "../app/jobsApi";
+import { useCreateJobMutation, useGetMyJobsQuery, useGetApplicationsQuery, useUpdateApplicationMutation } from "../app/jobsApi";
 
 export default function RecruiterWorkspace() {
   const dispatch=useDispatch();
   const [logout]=useLogoutMutation();
   const [createJob,{isLoading,error, isSuccess}]=useCreateJobMutation();
   const {data,isLoading:loadingJobs}=useGetMyJobsQuery();
+  const {data:applications}=useGetApplicationsQuery();
+  const [updateApplication,{isLoading:updatingApplication}]=useUpdateApplicationMutation();
   const [title,setTitle]=useState("");
   const [company,setCompany]=useState("");
   const [location,setLocation]=useState("India");
@@ -42,6 +44,10 @@ export default function RecruiterWorkspace() {
           {formError&&<p className="field-error">{formError}</p>}{error&&<p className="field-error">Server rejected the job details.</p>}{isSuccess&&<p className="success-note">Job published successfully.</p>}
           <button className="button button-primary" disabled={isLoading}>{isLoading?"Publishing…":"Publish opportunity"} <Plus size={16}/></button>
         </form>
+      </section>
+      <section className="workspace-panel recruiter-jobs"><div className="panel-heading"><div><span className="feature-icon"><BriefcaseBusiness size={19}/></span><h2>Applicants</h2><p>Review candidates for roles posted by your account.</p></div><span className="result-count">{applications?.results.length??0} applications</span></div>
+        {applications?.results.length===0&&<p className="empty-state">Applications to your roles will appear here.</p>}
+        {applications?.results.map(item=>{const job=typeof item.jobId==="string"?null:item.jobId;const candidate=typeof item.candidateId==="string"?null:item.candidateId;return <article className="application-row" key={item._id}><div><b>{candidate?.name||"Candidate"}</b><small>{candidate?.email||""} · {job?.title||"Your job"}</small><small>Current status: {item.status}</small></div><select aria-label="Update applicant status" value={item.status} disabled={updatingApplication} onChange={e=>updateApplication({id:item._id,status:e.target.value as "viewed"|"shortlisted"|"interview"|"rejected"|"selected"})}><option value="applied" disabled>Applied</option><option value="viewed">Viewed</option><option value="shortlisted">Shortlisted</option><option value="interview">Interview</option><option value="rejected">Rejected</option><option value="selected">Selected</option></select></article>;})}
       </section>
       <section className="workspace-panel recruiter-jobs"><div className="panel-heading"><div><span className="feature-icon"><BriefcaseBusiness size={19}/></span><h2>Your listings</h2><p>Roles created by your recruiter account.</p></div><span className="result-count">{data?.results.length??0} jobs</span></div>
         {loadingJobs&&<p className="empty-state">Loading your listings…</p>}
