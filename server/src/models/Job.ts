@@ -1,7 +1,7 @@
 import { Schema, model } from "mongoose";
 
 const jobSchema = new Schema({
-  recruiterId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+  recruiterId: { type: Schema.Types.ObjectId, ref: "User", index: true },
   title: { type: String, required: true, trim: true, maxlength: 180 },
   company: { type: String, required: true, trim: true, maxlength: 180 },
   location: { type: String, default: "Remote", maxlength: 120 },
