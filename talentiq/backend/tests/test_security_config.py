@@ -33,6 +33,12 @@ def test_unsafe_production_settings_are_rejected(key, value):
     assert production_configuration_errors(env)
 
 
+def test_production_secrets_must_be_different():
+    env = valid_production_env()
+    env["AUTH_PEPPER"] = env["JWT_SECRET"]
+    assert any("must be different" in error for error in production_configuration_errors(env))
+
+
 def test_startup_guard_raises_for_unsafe_production(monkeypatch):
     monkeypatch.setenv("ENVIRONMENT", "production")
     monkeypatch.setenv("JWT_SECRET", "dev-secret-change-before-deploy")
