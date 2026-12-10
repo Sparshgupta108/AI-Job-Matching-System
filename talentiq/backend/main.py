@@ -10,7 +10,7 @@ from pydantic import BaseModel,Field
 from dotenv import load_dotenv
 load_dotenv()
 app=FastAPI(title="TalentIQ API",version="1.2.0",description="Career discovery, resume intelligence and AI career copilot")
-from platform_api import router as platform_router
+from platform_api import router as platform_router, SessionLocal, User, Job
 app.include_router(platform_router)
 app.add_middleware(CORSMiddleware,allow_origins=os.getenv("CORS_ORIGINS","http://localhost:5173").split(","),allow_credentials=True,allow_methods=["*"],allow_headers=["*"])
 class ChatRequest(BaseModel): message:str=Field(min_length=1,max_length=4000)
@@ -45,6 +45,18 @@ async def recommend(skills:str=Query(default=""),role:str="",location:str="",lim
         if location and location.lower() in job["location"].lower(): score=min(100,score+5)
         ranked.append({**job,"match_score":score,"matched_skills":matched,"missing_skills":sorted(required-user_skills),"explanation":f"{len(matched)} of {len(required)} listed skills match your profile"})
     ranked.sort(key=lambda x:(x["match_score"],len(x["matched_skills"])),reverse=True)
+    db=SessionLocal()
+    try:
+        demo=db.query(User).filter(User.email=="talentiq-demo@local.test").first()
+        if not demo:
+            demo=User(name="TalentIQ Demo Listings",email="talentiq-demo@local.test",password_hash="disabled-demo-account",role="recruiter"); db.add(demo); db.commit(); db.refresh(demo)
+        for item in JOBS:
+            stored=db.query(Job).filter(Job.recruiter_id==demo.id,Job.title==item["title"],Job.company==item["company"]).first()
+            if not stored:
+                stored=Job(recruiter_id=demo.id,title=item["title"],company=item["company"],location=item["location"],job_type=item["type"],description="Sample listing for demonstrating TalentIQ matching. Verify employer details before applying.",skills=", ".join(item["skills"]),apply_url=""); db.add(stored); db.flush()
+            item["platform_job_id"]=stored.id
+        db.commit()
+    finally: db.close()
     return {"count":min(limit,len(ranked)),"results":ranked[:limit],"notice":"Sample listings for product demonstration; replace with verified live listings before production."}
 async def extract_resume(file:UploadFile):
     data=await file.read()
