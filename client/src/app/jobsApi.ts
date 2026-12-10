@@ -5,6 +5,8 @@ interface MatchResponse { results: Array<{ job: Job; score: number; components: 
 interface JobsResponse { results: Job[]; pagination: { page: number; limit: number; total: number; pages: number } }
 export const jobsApi = api.injectEndpoints({
   endpoints: builder => ({
+    getMyJobs: builder.query<{ results: Job[] }, void>({ query: () => "/jobs/mine", providesTags: ["Jobs"] }),
+    createJob: builder.mutation<{ id: string; message: string }, Partial<Job>>({ query: body => ({ url: "/jobs", method: "POST", body }), invalidatesTags: ["Jobs"] }),
     getJobs: builder.query<JobsResponse, { page?: number; q?: string; location?: string; workMode?: string }>({
       query: params => ({ url: "/jobs", params }), providesTags: ["Jobs"]
     }),
@@ -13,4 +15,4 @@ export const jobsApi = api.injectEndpoints({
     })
   })
 });
-export const { useGetJobsQuery, useApplyToJobMutation, useExtractResumeMutation, useMatchResumeMutation } = jobsApi;
+export const { useGetJobsQuery, useApplyToJobMutation, useExtractResumeMutation, useMatchResumeMutation, useGetMyJobsQuery, useCreateJobMutation } = jobsApi;
