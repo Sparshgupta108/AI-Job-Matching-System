@@ -10,6 +10,11 @@ from pydantic import BaseModel,Field
 from dotenv import load_dotenv
 load_dotenv()
 app=FastAPI(title="TalentIQ API",version="1.2.0",description="Career discovery, resume intelligence and AI career copilot")
+from security_config import validate_production_configuration
+
+@app.on_event("startup")
+async def enforce_production_configuration():
+    validate_production_configuration()
 from platform_api import router as platform_router, SessionLocal, User, Job
 app.include_router(platform_router)
 app.add_middleware(CORSMiddleware,allow_origins=os.getenv("CORS_ORIGINS","http://localhost:5173").split(","),allow_credentials=True,allow_methods=["*"],allow_headers=["*"])
