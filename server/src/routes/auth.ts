@@ -1,13 +1,11 @@
 import { Router } from "express";
-import { z } from "zod";
+import { registrationSchema, loginSchema } from "../utils/validation.js";
 import bcrypt from "bcryptjs";
 import { User } from "../models/User.js";
 import { env } from "../config/env.js";
 import { hashToken, signAccessToken, signRefreshToken, verifyRefreshToken } from "../utils/tokens.js";
 
 export const authRouter = Router();
-const credentials = z.object({ email: z.string().email().max(254).transform(v => v.toLowerCase().trim()), password: z.string().min(8).max(128) });
-const registration = credentials.extend({ name: z.string().trim().min(2).max(120), role: z.enum(["candidate","recruiter"]).default("candidate") });
 const cookieOptions = {
   httpOnly: true, secure: env.COOKIE_SECURE === "true", sameSite: "strict" as const,
   path: "/api/v1/auth", maxAge: env.REFRESH_TOKEN_DAYS * 24 * 60 * 60 * 1000
@@ -26,7 +24,7 @@ function clearSession(res: import("express").Response) {
 }
 authRouter.post("/register", async (req, res, next) => {
   try {
-    const parsed = registration.safeParse(req.body);
+    const parsed = registrationSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: "Invalid registration details", details: parsed.error.flatten() });
     const { name, email, password, role } = parsed.data;
     const existing = await User.exists({ email });
@@ -39,7 +37,7 @@ authRouter.post("/register", async (req, res, next) => {
 });
 authRouter.post("/login", async (req, res, next) => {
   try {
-    const parsed = credentials.safeParse(req.body);
+    const parsed = loginSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: "Invalid email or password" });
     const user = await User.findOne({ email: parsed.data.email }).select("+passwordHash");
     if (!user || !user.isActive || !(await bcrypt.compare(parsed.data.password, user.passwordHash))) return res.status(401).json({ error: "Incorrect email or password" });
