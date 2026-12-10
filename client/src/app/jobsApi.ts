@@ -1,5 +1,7 @@
 import { api } from "./api";
 export interface Job { _id: string; title: string; company: string; location: string; workMode: "remote" | "hybrid" | "onsite"; employmentType: string; description: string; skills: string[]; source: string; createdAt: string }
+interface ResumeExtraction { text: string; characters: number; parser: string }
+interface MatchResponse { results: Array<{ job: Job; score: number; components: Record<string,number>; matched_skills: string[]; missing_skills: string[]; method: string }>; notice: string }
 interface JobsResponse { results: Job[]; pagination: { page: number; limit: number; total: number; pages: number } }
 export const jobsApi = api.injectEndpoints({
   endpoints: builder => ({
@@ -11,4 +13,4 @@ export const jobsApi = api.injectEndpoints({
     })
   })
 });
-export const { useGetJobsQuery, useApplyToJobMutation } = jobsApi;
+export const { useGetJobsQuery, useApplyToJobMutation, useExtractResumeMutation, useMatchResumeMutation } = jobsApi;
