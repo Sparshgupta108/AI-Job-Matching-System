@@ -12,9 +12,12 @@ const cookieOptions = {
   httpOnly: true, secure: env.COOKIE_SECURE === "true", sameSite: "strict" as const,
   path: "/api/v1/auth", maxAge: env.REFRESH_TOKEN_DAYS * 24 * 60 * 60 * 1000
 };
-function setSession(res: import("express").Response, user: { _id: unknown; role: string }) {
+async function setSession(res: import("express").Response, user: { _id: unknown; role: string; save: () => Promise<unknown>; refreshTokenHash?: string; refreshTokenExpiresAt?: Date }) {
   const refresh = signRefreshToken(String(user._id));
   const access = signAccessToken(String(user._id), user.role);
+  user.refreshTokenHash = hashToken(refresh);
+  user.refreshTokenExpiresAt = new Date(Date.now() + env.REFRESH_TOKEN_DAYS * 86400000);
+  await user.save();
   res.cookie("talentiq_refresh", refresh, cookieOptions);
   return { accessToken: access, tokenType: "Bearer", expiresIn: env.ACCESS_TOKEN_TTL };
 }
@@ -30,7 +33,7 @@ authRouter.post("/register", async (req, res, next) => {
     if (existing) return res.status(409).json({ error: "Email is already registered" });
     const passwordHash = await bcrypt.hash(password, 12);
     const user = await User.create({ name, email, passwordHash, role });
-    const session = setSession(res, user);
+    const session = await setSession(res, user);
     return res.status(201).json({ ...session, user: { id: String(user._id), name: user.name, email: user.email, role: user.role } });
   } catch (error) { next(error); }
 });
