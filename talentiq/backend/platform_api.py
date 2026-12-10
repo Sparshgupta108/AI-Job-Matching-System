@@ -146,6 +146,11 @@ async def career_coach(data:CoachIn,u:User=Depends(current_user)):
             async with httpx.AsyncClient(timeout=90) as client:
                 r=await client.post(os.getenv("OLLAMA_BASE_URL","http://localhost:11434")+"/api/chat",json={"model":os.getenv("OLLAMA_MODEL","llama3.2:3b"),"stream":False,"messages":[{"role":"user","content":prompt}]}); r.raise_for_status(); return {"reply":r.json()["message"]["content"],"provider":"ollama"}
         except Exception: raise HTTPException(503,"Ollama is not running or the selected model is unavailable")
+    if provider=="openai":
+        key=os.getenv("OPENAI_API_KEY")
+        if not key: raise HTTPException(503,"OPENAI_API_KEY is not configured")
+        async with httpx.AsyncClient(timeout=90) as client:
+            r=await client.post("https://api.openai.com/v1/chat/completions",headers={"Authorization":"Bearer "+key},json={"model":os.getenv("OPENAI_MODEL","gpt-4o-mini"),"messages":[{"role":"user","content":prompt}]}); r.raise_for_status(); return r.json()["choices"][0]["message"]["content"]
     if provider=="gemini":
         key=os.getenv("GEMINI_API_KEY")
         if not key: raise HTTPException(503,"Gemini API key is not configured")
