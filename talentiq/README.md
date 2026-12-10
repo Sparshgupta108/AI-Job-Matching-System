@@ -16,6 +16,7 @@ From talentiq/backend:
 3. Install: pip install -r requirements.txt
 4. Copy .env.example to .env. Set unique JWT_SECRET and AUTH_PEPPER values before deployment.
 5. Run: uvicorn main:app --reload --port 8000
+6. Run backend checks: pytest -q
 
 ## Run frontend
 From talentiq/frontend:
@@ -37,7 +38,8 @@ Install Ollama and run ollama pull llama3.2:3b. Keep Ollama running and set AI_P
 - Recruiter job and event publishing
 - Candidate job applications and recruiter applicant status updates
 - Application tracker for candidates and recruiter applicant pipeline
-- AI career coach and AI mock interview question/evaluation flows
+- AI career coach and AI mock interview question/evaluation flows (Ollama, Gemini or OpenAI)
+- Role-based skill-gap checklist with saved candidate skills
 
 ## Demo vs production
 - The 15 bundled opportunities are fictional sample records, not live or verified vacancies. Real job discovery requires trusted employer integrations, verified feeds, application URLs, expiry/deduplication checks and moderation.
@@ -61,5 +63,7 @@ Install Ollama and run ollama pull llama3.2:3b. Keep Ollama running and set AI_P
 - POST /api/platform/career/coach
 - POST /api/platform/resume/generate
 - POST /api/platform/interview/question and /evaluate
+
+For OpenAI-powered resume generation, mock interviews and career coaching, set `AI_PROVIDER=openai` and configure `OPENAI_API_KEY` plus `OPENAI_MODEL`. The OpenAI API is billed separately. For Gemini, set `AI_PROVIDER=gemini` and `GEMINI_API_KEY`.
 
 Never commit .env files or API keys. Do not upload resumes to third-party AI providers without candidate consent and an appropriate privacy policy.
