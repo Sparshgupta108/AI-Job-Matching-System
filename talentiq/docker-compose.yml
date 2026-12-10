@@ -71,6 +71,8 @@ volumes:
       ACCESS_TOKEN_SECRET: ${TARGET_ACCESS_SECRET:-local-only-access-secret-change-before-production-123}
       REFRESH_TOKEN_SECRET: ${TARGET_REFRESH_SECRET:-local-only-refresh-secret-change-before-production-456}
       CLIENT_ORIGIN: http://localhost:5174
+      AI_SERVICE_URL: http://ai-service:8100
+      AI_SERVICE_API_KEY: ${AI_SERVICE_API_KEY:-local-compose-ai-key-change-before-production}
       COOKIE_SECURE: "false"
     ports:
       - "4000:4000"
