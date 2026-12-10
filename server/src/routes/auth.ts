@@ -11,7 +11,7 @@ const cookieOptions = {
   httpOnly: true, secure: env.COOKIE_SECURE === "true", sameSite: "strict" as const,
   path: "/api/v1/auth", maxAge: env.REFRESH_TOKEN_DAYS * 24 * 60 * 60 * 1000
 };
-async function setSession(res: import("express").Response, user: { _id: unknown; role: string; save: () => Promise<unknown>; refreshTokenHash?: string; refreshTokenExpiresAt?: Date }) {
+async function setSession(res: import("express").Response, user: { _id: unknown; role: string }) {
   const refresh = signRefreshToken(String(user._id));
   const access = signAccessToken(String(user._id), user.role);
   await RefreshSession.create({ userId: user._id, tokenHash: hashToken(refresh), expiresAt: new Date(Date.now() + env.REFRESH_TOKEN_DAYS * 86400000) });
@@ -40,7 +40,7 @@ authRouter.post("/login", async (req, res, next) => {
     if (!parsed.success) return res.status(400).json({ error: "Invalid email or password" });
     const user = await User.findOne({ email: parsed.data.email }).select("+passwordHash");
     if (!user || !user.isActive || !(await bcrypt.compare(parsed.data.password, user.passwordHash))) return res.status(401).json({ error: "Incorrect email or password" });
-    const session = setSession(res, user);
+    const session = await setSession(res, user);
     return res.json({ ...session, user: { id: String(user._id), name: user.name, email: user.email, role: user.role } });
   } catch (error) { next(error); }
 });
@@ -50,14 +50,12 @@ authRouter.post("/refresh", async (req, res) => {
     if (!token) return res.status(401).json({ error: "Refresh session required" });
     const payload = verifyRefreshToken(token);
     const user = await User.findById(payload.sub).select("_id role isActive");
-    const session = await RefreshSession.findOne({ userId: payload.sub, tokenHash: hashToken(token), revokedAt: null, expiresAt: { $gt: new Date() } });
+    const session = await RefreshSession.findOneAndUpdate({ userId: payload.sub, tokenHash: hashToken(token), revokedAt: null, expiresAt: { $gt: new Date() } }, { $set: { revokedAt: new Date() } }, { new: true });
     if (!user || !user.isActive || !session) {
       clearSession(res);
       return res.status(401).json({ error: "Refresh session expired or revoked" });
     }
     const nextRefresh = signRefreshToken(String(user._id));
-    session.revokedAt = new Date();
-    await session.save();
     await RefreshSession.create({ userId: user._id, tokenHash: hashToken(nextRefresh), expiresAt: new Date(Date.now() + env.REFRESH_TOKEN_DAYS * 86400000) });
     res.cookie("talentiq_refresh", nextRefresh, cookieOptions);
     return res.json({ accessToken: signAccessToken(String(user._id), user.role), tokenType: "Bearer", expiresIn: env.ACCESS_TOKEN_TTL });
