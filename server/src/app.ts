@@ -11,6 +11,7 @@ import { applicationsRouter } from "./routes/applications.js";
 import { profileRouter } from "./routes/profile.js";
 import { adminRouter } from "./routes/admin.js";
 import { requestId } from "./middleware/requestId.js";
+import { aiRouter } from "./routes/ai.js";
 import { notFound, errorHandler } from "./middleware/errors.js";
 
 export const app = express();
@@ -27,5 +28,6 @@ app.use("/api/v1/jobs", jobsRouter);
 app.use("/api/v1/applications", applicationsRouter);
 app.use("/api/v1/profile", profileRouter);
 app.use("/api/v1/admin", adminRouter);
+app.use("/api/v1/ai", aiRouter);
 app.use(notFound);
 app.use(errorHandler);
