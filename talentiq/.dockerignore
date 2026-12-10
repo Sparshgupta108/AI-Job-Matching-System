@@ -1,0 +1,12 @@
+.git
+.venv
+venv
+node_modules
+dist
+__pycache__
+.pytest_cache
+*.py[cod]
+.env
+.env.*
+!.env.example
+talentiq.db
