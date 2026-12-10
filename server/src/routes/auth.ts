@@ -2,6 +2,7 @@ import { Router } from "express";
 import { registrationSchema, loginSchema } from "../utils/validation.js";
 import bcrypt from "bcryptjs";
 import { User } from "../models/User.js";
+import { RefreshSession } from "../models/RefreshSession.js";
 import { env } from "../config/env.js";
 import { hashToken, signAccessToken, signRefreshToken, verifyRefreshToken } from "../utils/tokens.js";
 
@@ -13,9 +14,7 @@ const cookieOptions = {
 async function setSession(res: import("express").Response, user: { _id: unknown; role: string; save: () => Promise<unknown>; refreshTokenHash?: string; refreshTokenExpiresAt?: Date }) {
   const refresh = signRefreshToken(String(user._id));
   const access = signAccessToken(String(user._id), user.role);
-  user.refreshTokenHash = hashToken(refresh);
-  user.refreshTokenExpiresAt = new Date(Date.now() + env.REFRESH_TOKEN_DAYS * 86400000);
-  await user.save();
+  await RefreshSession.create({ userId: user._id, tokenHash: hashToken(refresh), expiresAt: new Date(Date.now() + env.REFRESH_TOKEN_DAYS * 86400000) });
   res.cookie("talentiq_refresh", refresh, cookieOptions);
   return { accessToken: access, tokenType: "Bearer", expiresIn: env.ACCESS_TOKEN_TTL };
 }
@@ -50,17 +49,16 @@ authRouter.post("/refresh", async (req, res) => {
     const token = req.cookies?.talentiq_refresh as string | undefined;
     if (!token) return res.status(401).json({ error: "Refresh session required" });
     const payload = verifyRefreshToken(token);
-    const user = await User.findById(payload.sub).select("+refreshTokenHash +refreshTokenExpiresAt");
-    if (!user || !user.isActive || !user.refreshTokenHash || !user.refreshTokenExpiresAt ||
-        user.refreshTokenExpiresAt.getTime() < Date.now() ||
-        hashToken(token) !== user.refreshTokenHash) {
+    const user = await User.findById(payload.sub).select("_id role isActive");
+    const session = await RefreshSession.findOne({ userId: payload.sub, tokenHash: hashToken(token), revokedAt: null, expiresAt: { $gt: new Date() } });
+    if (!user || !user.isActive || !session) {
       clearSession(res);
       return res.status(401).json({ error: "Refresh session expired or revoked" });
     }
     const nextRefresh = signRefreshToken(String(user._id));
-    user.refreshTokenHash = hashToken(nextRefresh);
-    user.refreshTokenExpiresAt = new Date(Date.now() + env.REFRESH_TOKEN_DAYS * 86400000);
-    await user.save();
+    session.revokedAt = new Date();
+    await session.save();
+    await RefreshSession.create({ userId: user._id, tokenHash: hashToken(nextRefresh), expiresAt: new Date(Date.now() + env.REFRESH_TOKEN_DAYS * 86400000) });
     res.cookie("talentiq_refresh", nextRefresh, cookieOptions);
     return res.json({ accessToken: signAccessToken(String(user._id), user.role), tokenType: "Bearer", expiresIn: env.ACCESS_TOKEN_TTL });
   } catch {
@@ -74,7 +72,7 @@ authRouter.post("/logout", async (req, res, next) => {
     if (token) {
       try {
         const payload = verifyRefreshToken(token);
-        await User.findByIdAndUpdate(payload.sub, { $unset: { refreshTokenHash: 1, refreshTokenExpiresAt: 1 } });
+        await RefreshSession.updateOne({ userId: payload.sub, tokenHash: hashToken(token), revokedAt: null }, { $set: { revokedAt: new Date() } });
       } catch { /* Expired token: still clear the browser cookie. */ }
     }
     clearSession(res);
