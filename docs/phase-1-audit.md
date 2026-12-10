@@ -57,8 +57,8 @@ The current `talentiq/` implementation remains available during migration. It wi
 - [x] Document current architecture and target service boundaries.
 - [x] Document gaps and migration sequence.
 - [ ] Add repeatable local development and container configuration.
-- [ ] Verify original Streamlit files and preserve them under the agreed prototype path.
-- [ ] Run the existing CI workflow successfully.
+- [x] Verify the original root Streamlit files on `main` and preserve an exact copy under `/prototype` on the feature branch. The earlier `AI_Job_Matching_MVP/` folder is retained for compatibility.
+- [x] Run the existing CI workflow successfully (backend tests and frontend production build passed on the audited application commit).
 
 ## Engineering decisions
 1. Keep the current app operational during migration rather than replacing its API and database in one risky change.
