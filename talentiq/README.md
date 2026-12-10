@@ -1,23 +1,41 @@
-# TalentIQ — AI Career Intelligence Platform
+# TalentIQ — AI Career & Recruitment Platform
 
-This scaffold adds a modern React dashboard with Redux Toolkit state, Framer Motion interactions, and a Python FastAPI assistant endpoint.
+TalentIQ is an evolving candidate-first career marketplace inspired by modern job portals and competition platforms. This branch adds a React interface, skill-ranked opportunity discovery, an ATS-style resume analyzer, a printable resume builder, and a Python FastAPI assistant.
 
 ## Stack
-React, Vite, Tailwind-ready CSS, Redux Toolkit, Framer Motion, Lucide React, Recharts, FastAPI, Pydantic and HTTPX.
+- Frontend: React, Vite, Redux Toolkit, Framer Motion, Lucide React
+- Backend: Python, FastAPI, Pydantic, HTTPX
+- Resume parsing: PyMuPDF (PDF) and python-docx (DOCX)
+- AI: local Ollama by default, optional Gemini API
+- Matching: explainable skill overlap ranking
 
-## Run the backend
-From talentiq/backend, create and activate a Python virtual environment, then install requirements.txt. Copy .env.example to .env and run: uvicorn main:app --reload --port 8000
+## Run backend
+From talentiq/backend:
+1. Create a virtual environment: python -m venv .venv
+2. Activate it (Windows: .venv\\Scripts\\activate; macOS/Linux: source .venv/bin/activate).
+3. Install: pip install -r requirements.txt
+4. Copy .env.example to .env and configure AI provider if needed.
+5. Run: uvicorn main:app --reload --port 8000
 
-## Optional local AI at no API cost
-Install Ollama and run: ollama pull llama3.2:3b. Keep Ollama running and set AI_PROVIDER=ollama in backend/.env. Local inference uses your own computer resources.
+## Run frontend
+From talentiq/frontend: npm install, then npm run dev. Open http://localhost:5173. Set VITE_API_URL if the backend is hosted elsewhere.
 
-## Frontend
-From talentiq/frontend run npm install then npm run dev. Open http://localhost:5173.
+## Implemented in this branch
+- Dashboard with Redux-managed saved opportunities and navigation
+- Animated React UI with Framer Motion
+- 15 sample job/internship records and top-15 skill-based recommendations
+- Explainable match results: matched/missing skills, scores, role and location filters
+- PDF/DOCX resume text extraction
+- ATS-style heuristic analysis against a pasted job description
+- Editable resume builder with browser print / Save as PDF
+- AI career copilot with Ollama and Gemini provider options
 
-## Cloud AI option
-Gemini API offers a limited free tier subject to model, quota and policy conditions. Add your own GEMINI_API_KEY and set AI_PROVIDER=gemini. Do not commit API keys.
+## Important limitations
+- The 15 opportunities are sample records, not verified live vacancies. Production needs trusted employer feeds, application URLs, deduplication, expiry checks and moderation.
+- ATS results are estimated resume-readiness heuristics, not scores from Naukri, Greenhouse, Workday or a specific ATS vendor.
+- Resume builder currently uses an editable template and browser PDF export. AI bullet rewriting, multiple templates, DOCX export and profile autofill remain future work.
+- Matching is a relevance aid, not a prediction of hiring success or a sole basis for employment decisions. Avoid protected characteristics in ranking.
+- MongoDB persistence, authentication, recruiter portal, verified competitions/hackathons, application tracking, RAG and full interview simulation remain planned.
 
-OpenAI/ChatGPT API can be added as an optional provider, but API billing is separate from a ChatGPT subscription. The default local setup does not require a paid API key.
-
-## Current status
-The dashboard currently uses sample job/profile data. The assistant can call Ollama or Gemini. Resume parsing, persistent MongoDB records, real semantic matching, recruiter workflows, RAG and interview evaluation are planned next. Match scores must be treated as relevance signals, not hiring probabilities or sole hiring criteria.
+## Free-first AI
+Install Ollama and run: ollama pull llama3.2:3b. Keep Ollama running and set AI_PROVIDER=ollama. Local inference has no API charge but uses your own hardware. Gemini may offer limited free quotas subject to current model, region, policy and rate limits. OpenAI API is optional and billed separately from ChatGPT subscriptions. Never commit secrets or upload candidate resumes to an AI provider without consent and an appropriate privacy policy.
