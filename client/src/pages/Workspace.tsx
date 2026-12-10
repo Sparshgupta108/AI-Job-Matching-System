@@ -5,13 +5,14 @@ import { Link } from "react-router-dom";
 import type { RootState } from "../app/store";
 import { clearSession } from "../app/authSlice";
 import { useLogoutMutation, useMeQuery } from "../app/authApi";
-import { useGetJobsQuery, useApplyToJobMutation, useExtractResumeMutation, useMatchResumeMutation } from "../app/jobsApi";
+import { useGetJobsQuery, useApplyToJobMutation, useExtractResumeMutation, useMatchResumeMutation, useGetApplicationsQuery } from "../app/jobsApi";
 
 export default function Workspace() {
   const dispatch = useDispatch();
   const session = useSelector((state: RootState) => state.auth);
   const [logout] = useLogoutMutation();
   const { data: profile } = useMeQuery();
+  const { data: applications } = useGetApplicationsQuery();
   const [search,setSearch] = useState("");
   const { data, isLoading, isError } = useGetJobsQuery({ q: search || undefined, page: 1 });
   const [apply,applyState] = useApplyToJobMutation();
@@ -41,6 +42,10 @@ export default function Workspace() {
         {resumeText && <div className="resume-ready"><span>Resume text extracted ({resumeText.length.toLocaleString()} characters)</span><button className="button button-primary" disabled={matching} onClick={runMatch}>{matching ? "Matching…" : "Find matching jobs"}</button></div>}
         {matches && <div className="match-results"><p>{matches.notice}</p>{matches.results.map((item,i)=><article key={String(item.job._id || i)}><div><b>{item.job.title}</b><small>{item.job.company} · {Math.round(item.score*100)}% baseline fit</small><small>Matched: {item.matched_skills.join(", ") || "No exact skill overlap"}</small><small>To build: {item.missing_skills.join(", ") || "No listed skill gaps"}</small></div></article>)}</div>}
         {matchError && <p className="field-error">Matching service is unavailable.</p>}
+      </section>
+      <section className="workspace-panel applications-panel"><div className="panel-heading"><div><span className="feature-icon"><FileText size={19}/></span><h2>Application tracker</h2><p>Keep an eye on the opportunities you have applied to.</p></div><span className="result-count">{applications?.results.length??0} applications</span></div>
+        {applications?.results.length===0&&<p className="empty-state">Your submitted applications will appear here.</p>}
+        {applications?.results.map(item=>{const job=typeof item.jobId==="string"?null:item.jobId;return <article className="application-row" key={item._id}><div><b>{job?.title||"Job application"}</b><small>{job?.company||"Opportunity"} · {job?.location||""}</small></div><span className={`status-pill status-${item.status}`}>{item.status}</span></article>;})}
       </section>
       <section className="workspace-panel"><div className="panel-heading"><div><span className="feature-icon"><BriefcaseBusiness size={19}/></span><h2>Explore opportunities</h2><p>Listings currently available from the TalentIQ job database.</p></div><span className="result-count">{data?.pagination.total ?? 0} roles</span></div>
         <div className="job-search"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search title, skills or company"/></div>
