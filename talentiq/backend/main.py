@@ -9,7 +9,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel,Field
 from dotenv import load_dotenv
 load_dotenv()
-app=FastAPI(title="TalentIQ API",version="1.1.0",description="Career discovery, resume intelligence and AI career copilot")
+app=FastAPI(title="TalentIQ API",version="1.2.0",description="Career discovery, resume intelligence and AI career copilot")
+from platform_api import router as platform_router
+app.include_router(platform_router)
 app.add_middleware(CORSMiddleware,allow_origins=os.getenv("CORS_ORIGINS","http://localhost:5173").split(","),allow_credentials=True,allow_methods=["*"],allow_headers=["*"])
 class ChatRequest(BaseModel): message:str=Field(min_length=1,max_length=4000)
 JOBS=[
