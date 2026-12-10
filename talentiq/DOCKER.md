@@ -1,6 +1,6 @@
 # Run TalentIQ with Docker Compose
 
-This is a **local development setup for the current React + FastAPI application**. It does not claim to be the target Express/MongoDB/AI-service production architecture.
+This local development setup runs both the preserved legacy React + FastAPI app (ports 5173/8000) and the new target React + TypeScript, Express + MongoDB, and separate FastAPI AI services (ports 5174/4000/internal 8100). The target services are early scaffolds and are not yet feature-complete or production-ready.
 
 ## Requirements
 - Docker Desktop with Docker Compose v2 enabled.
@@ -16,10 +16,13 @@ docker compose up --build
 
 Open:
 - Frontend: http://localhost:5173
-- API health: http://localhost:8000/health
+- Legacy API health: http://localhost:8000/health
+- Target client: http://localhost:5174
+- Target API health: http://localhost:4000/health
+- Target API docs are not yet published (Express service).
 - Interactive API docs: http://localhost:8000/docs
 
-The API stores its local SQLite database in a named Docker volume. The frontend source is bind-mounted for hot reload. The API health check gates frontend startup.
+The legacy API stores SQLite data in a named Docker volume. MongoDB stores target-platform data in a separate named volume. The frontend source is bind-mounted for hot reload. The API health check gates frontend startup.
 
 ## Stop and reset
 Stop containers while keeping database data:
