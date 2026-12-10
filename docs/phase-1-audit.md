@@ -3,7 +3,7 @@
 ## Existing repository
 Repository: `Sparshgupta108/AI-Job-Matching-System`
 
-The default branch contains the original Python/Streamlit MVP. The feature branch `feat/talentiq-platform` contains the newer TalentIQ application. At audit time, the feature branch is 60 commits ahead of `main` and has no commits behind it. All migration work stays on the feature branch until explicitly approved.
+The default branch contains the original Python/Streamlit MVP. It also accidentally tracks a local `.venv/` directory (18,665 paths at audit time); this is environment-specific and must not be part of a distributable source repository. The feature branch `feat/talentiq-platform` contains the newer TalentIQ application. At the latest verification (2026-12-11), the feature branch is 80 commits ahead of `main` and 1 commit behind it. The PR remains open and draft; do not merge until the large environment cleanup diff and migration scope have been reviewed. All migration work stays on the feature branch until explicitly approved.
 
 ### Existing MVP (root)
 - Resume PDF extraction.
@@ -48,7 +48,7 @@ AI-Job-Matching-System/
 └── README.md
 ```
 
-The current `talentiq/` implementation remains available during migration. It will not be removed until the replacement service has equivalent tested functionality. The root Streamlit MVP will be moved into `prototype/` only after its exact tracked files and references are verified and the move can be made without data loss.
+The current `talentiq/` implementation remains available during migration. It will not be removed until the replacement service has equivalent tested functionality. The original root Streamlit `app.py`, `requirements.txt` and README have been copied into `/prototype` on the feature branch; the original root files remain in place for backward compatibility. `AI_Job_Matching_MVP/` is also retained.
 
 ## Phase 1 completion criteria
 - [x] Inspect root README and current TalentIQ README.
@@ -56,9 +56,10 @@ The current `talentiq/` implementation remains available during migration. It wi
 - [x] Compare feature branch with main.
 - [x] Document current architecture and target service boundaries.
 - [x] Document gaps and migration sequence.
-- [ ] Add repeatable local development and container configuration.
+- [ ] Add repeatable local development and container configuration (Docker Compose is still missing).
 - [x] Verify the original root Streamlit files on `main` and preserve an exact copy under `/prototype` on the feature branch. The earlier `AI_Job_Matching_MVP/` folder is retained for compatibility.
-- [x] Run the existing CI workflow successfully (backend tests and frontend production build passed on the audited application commit).
+- [x] Run the existing CI workflow successfully: latest verified PR run #70 passed both backend (compile + pytest) and frontend (`npm run build`) jobs.
+- [x] Remove the tracked `.venv/` tree from the feature branch and add ignore rules; the PR therefore includes a large deletion because `main` still tracks this local environment.
 
 ## Engineering decisions
 1. Keep the current app operational during migration rather than replacing its API and database in one risky change.
