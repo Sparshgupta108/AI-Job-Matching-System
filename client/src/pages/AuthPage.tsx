@@ -32,7 +32,7 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
         ? await login({ email: values.email, password: values.password }).unwrap()
         : await register({ name: values.name || "", email: values.email, password: values.password, role: values.role }).unwrap();
       dispatch(setSession({ accessToken: result.accessToken, user: result.user }));
-      navigate("/workspace");
+      navigate(result.user?.role === "recruiter" ? "/recruiter" : "/workspace");
     } catch (error) {
       const data = error as { data?: { error?: string } };
       setServerError(data.data?.error || "We couldn't complete that request. Please try again.");
