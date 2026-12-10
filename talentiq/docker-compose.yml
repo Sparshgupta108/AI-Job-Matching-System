@@ -1,0 +1,108 @@
+name: talentiq-local
+services:
+  # Preserved Streamlit-era React + FastAPI application.
+  api:
+    build:
+      context: ./backend
+    working_dir: /app
+    environment:
+      ENVIRONMENT: development
+      AI_PROVIDER: ${AI_PROVIDER:-ollama}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:3b}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      DATABASE_URL: sqlite:////data/talentiq.db
+      JWT_SECRET: ${JWT_SECRET:-local-compose-only-change-this-secret-32-chars}
+      AUTH_PEPPER: ${AUTH_PEPPER:-local-compose-only-change-this-pepper-32}
+      CORS_ORIGINS: http://localhost:5173
+    ports:
+      - "8000:8000"
+    volumes:
+      - talentiq-data:/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./frontend
+    environment:
+      VITE_API_URL: http://localhost:8000
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - frontend-node-modules:/app/node_modules
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Target TalentIQ architecture: React/TS, Express/Mongo, isolated AI service.
+  mongodb:
+    image: mongo:7
+    volumes:
+      - mongodb-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  target-api:
+    build:
+      context: ../server
+    environment:
+      NODE_ENV: development
+      PORT: 4000
+      MONGODB_URI: mongodb://mongodb:27017/talentiq
+      ACCESS_TOKEN_SECRET: ${TARGET_ACCESS_SECRET:-local-only-access-secret-change-before-production-123}
+      REFRESH_TOKEN_SECRET: ${TARGET_REFRESH_SECRET:-local-only-refresh-secret-change-before-production-456}
+      CLIENT_ORIGIN: http://localhost:5174
+      AI_SERVICE_URL: http://ai-service:8100
+      AI_SERVICE_API_KEY: ${AI_SERVICE_API_KEY:-local-compose-ai-key-change-before-production}
+      COOKIE_SECURE: "false"
+    ports:
+      - "4000:4000"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      ai-service:
+        condition: service_started
+    restart: unless-stopped
+
+  ai-service:
+    build:
+      context: ../ai-service
+    environment:
+      AI_SERVICE_ENV: development
+      AI_SERVICE_API_KEY: ${AI_SERVICE_API_KEY:-local-compose-ai-key-change-before-production}
+    expose:
+      - "8100"
+    restart: unless-stopped
+
+  target-client:
+    build:
+      context: ../client
+    environment:
+      VITE_API_URL: http://localhost:4000/api/v1
+    ports:
+      - "5174:5173"
+    depends_on:
+      - target-api
+    restart: unless-stopped
+
+volumes:
+  talentiq-data:
+  frontend-node-modules:
+  mongodb-data:

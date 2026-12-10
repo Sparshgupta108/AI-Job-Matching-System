@@ -1,0 +1,42 @@
+/* TalentIQ theme system: shared semantic tokens for every workspace */
+:root{color-scheme:dark;--page:#090d18;--sidebar:#0d1321;--surface:#111a2a;--surface-2:#172238;--surface-3:#202c40;--border:#273247;--text:#edf0fa;--muted:#8995ac;--muted-2:#aeb9cc;--accent:#a98bff;--accent-soft:#30264d;--input:#0c1422;--shadow:0 18px 50px #0003}
+:root[data-theme="light"]{color-scheme:light;--page:#f5f7fc;--sidebar:#fff;--surface:#fff;--surface-2:#f1f3fa;--surface-3:#e9edf6;--border:#e0e5ef;--text:#182238;--muted:#68758d;--muted-2:#526078;--accent:#6846d9;--accent-soft:#eee9ff;--input:#f8f9fd;--shadow:0 18px 50px #27324a12}
+html,body,#root{min-height:100%;background:var(--page);color:var(--text)}
+body{background:var(--page);color:var(--text);transition:background .2s,color .2s}
+.sidebar,header,.card,.chat-panel,.side-bottom,.filter-panel,.ats-panel,.builder-panel,.data-panel{background:var(--surface);border-color:var(--border);color:var(--text)}
+.sidebar{background:var(--sidebar)}
+header{color:var(--muted);border-color:var(--border)}
+header b,.job h3,.listing h3,.section-title h2,.skill h2,.stat strong,.welcome h1,.auth-card h2,.data-row b{color:var(--text)}
+.welcome p,.section-title p,.skill>p,.copilot p,.tool-intro p,.job p,.listing>p,.stat small,.auth-card>p,.data-row small,.notice,.demo-source{color:var(--muted)}
+.nav{color:var(--muted-2)}.nav.active,.nav:hover{background:var(--accent-soft);color:var(--accent)}
+.side-bottom{background:var(--surface-2);border-color:var(--border);color:var(--accent)}
+.side-bottom b,.challenge-banner b{color:var(--text)}
+.side-bottom p,.challenge-banner p{color:var(--muted)}
+.bell,.chat-head button{color:var(--muted-2)}
+.avatar{color:#23182f}
+.tags span,.listing-meta span{background:var(--surface-3);color:var(--muted-2)}
+.save{border-color:var(--border);color:var(--muted)}
+.count-pill,.match-chip,.status-pill{background:var(--accent-soft);border-color:var(--border);color:var(--accent)}
+.filter-panel input,.ats-panel textarea,.builder-fields input,.builder-fields textarea,.auth-card input,.auth-card select,.recruiter-form input,.recruiter-form select,.recruiter-form textarea,.data-row select{background:var(--input);border-color:var(--border);color:var(--text)}
+.filter-panel label,.ats-panel label,.builder-fields label,.auth-card label,.recruiter-form label{color:var(--muted-2)}
+.match-detail,.coach-reply{background:var(--surface-2);border-color:var(--border)}
+.match-detail b,.panel-title b,.analysis-result>b{color:var(--text)}
+.match-detail small,.panel-title small,.analysis-result>p,.score-breakdown span{color:var(--muted)}
+.score-breakdown b,.suggestion{color:var(--accent)}
+.upload-zone{background:var(--accent-soft);border-color:var(--accent)}
+.upload-zone b{color:var(--text)}
+.upload-zone small{color:var(--muted)}
+.secondary{background:var(--surface-3);color:var(--text);border-color:var(--border)}
+.data-row{border-color:var(--border)}
+.chat-panel{box-shadow:var(--shadow)}
+.chat-head{border-color:var(--border)}
+.bubble.assistant{background:var(--surface-2);color:var(--text)}
+.chat-panel form{border-color:var(--border)}
+.chat-panel input{color:var(--text)}
+.disclaimer{color:var(--muted)}
+.theme-toggle{display:inline-flex;align-items:center;gap:7px;padding:8px 10px;border:1px solid var(--border);border-radius:9px;background:var(--surface-2);color:var(--text);font:600 10px 'DM Sans';cursor:pointer;transition:background .2s,border-color .2s}
+.theme-toggle:hover{border-color:var(--accent)}
+:root[data-theme="light"] .copilot{background:radial-gradient(ellipse at top right,#e7ddff,transparent 62%),var(--surface)}
+:root[data-theme="light"] .resume-preview{background:#fff;color:#20283a}
+:root[data-theme="light"] .overlay{background:#18223866}
+@media(max-width:700px){.theme-toggle span{display:none}.theme-toggle{padding:8px}}
