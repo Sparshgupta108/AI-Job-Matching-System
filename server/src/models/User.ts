@@ -6,8 +6,6 @@ const userSchema = new Schema({
   passwordHash: { type: String, required: true, select: false },
   role: { type: String, enum: ["candidate", "recruiter", "admin"], default: "candidate", required: true },
   skills: { type: [String], default: [] },
-  refreshTokenHash: { type: String, select: false },
-  refreshTokenExpiresAt: { type: Date, select: false },
   isActive: { type: Boolean, default: true }
 }, { timestamps: true, versionKey: false });
 export type UserDocument = InferSchemaType<typeof userSchema>;
