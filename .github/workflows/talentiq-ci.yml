@@ -57,6 +57,7 @@ jobs:
         with:
           node-version: "20"
       - run: npm install
+      - run: npm test
       - run: npm run build
 
   ai-service:
@@ -71,3 +72,4 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - run: python -m py_compile main.py
+      - run: python -m pytest -q
