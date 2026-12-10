@@ -1,0 +1,14 @@
+import { api } from "./api";
+export interface Job { _id: string; title: string; company: string; location: string; workMode: "remote" | "hybrid" | "onsite"; employmentType: string; description: string; skills: string[]; source: string; createdAt: string }
+interface JobsResponse { results: Job[]; pagination: { page: number; limit: number; total: number; pages: number } }
+export const jobsApi = api.injectEndpoints({
+  endpoints: builder => ({
+    getJobs: builder.query<JobsResponse, { page?: number; q?: string; location?: string; workMode?: string }>({
+      query: params => ({ url: "/jobs", params }), providesTags: ["Jobs"]
+    }),
+    applyToJob: builder.mutation<{ id: string; status: string }, { jobId: string; notes?: string }>({
+      query: body => ({ url: "/applications", method: "POST", body }), invalidatesTags: ["Applications"]
+    })
+  })
+});
+export const { useGetJobsQuery, useApplyToJobMutation } = jobsApi;
